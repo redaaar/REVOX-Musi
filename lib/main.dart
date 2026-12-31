@@ -148,7 +148,9 @@ class _MusicHomePageState extends State<MusicHomePage> {
           final safeName =
               '${DateTime.now().microsecondsSinceEpoch}_${p.basename(sourcePath)}';
           final destination = p.join(musicDirectory.path, safeName);
-          await File(sourcePath).copy(destination);
+          final output = File(destination).openWrite();
+          await output.addStream(picked.readAsByteStream());
+          await output.close();
           finalPath = destination;
         }
         if (!_tracks.any((track) => track.path == finalPath)) {
@@ -452,6 +454,11 @@ class _MusicHomePageState extends State<MusicHomePage> {
                         size: 32),
                   );
                 },
+              ),
+              IconButton(
+                onPressed:
+                    _currentIndex > 0 ? () => _playAt(_currentIndex - 1) : null,
+                icon: const Icon(Icons.skip_previous),
               ),
               IconButton(
                 onPressed: _currentIndex + 1 < _tracks.length
