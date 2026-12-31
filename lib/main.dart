@@ -195,17 +195,19 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Future<void> _removeTrack(MusicTrack track) async {
+    final wasCurrent = _current?.path == track.path;
+    final removedIndex = _tracks.indexWhere((item) => item.path == track.path);
     setState(() {
       _tracks.removeWhere((item) => item.path == track.path);
       _favorites.remove(track.path);
       for (final items in _playlists.values) {
         items.remove(track.path);
       }
-      if (_current?.path == track.path) {
+      if (wasCurrent) {
         _currentIndex = -1;
-        _player.stop();
-      } else if (_currentIndex >= _tracks.length) {
-        _currentIndex = _tracks.length - 1;
+        unawaited(_player.stop());
+      } else if (removedIndex >= 0 && removedIndex < _currentIndex) {
+        _currentIndex -= 1;
       }
     });
     if (Platform.isAndroid) {
@@ -384,7 +386,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
     }
     final tracks = _visibleTracks;
     if (tracks.isEmpty) {
-      return Center(
+      final emptyState = Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(
@@ -410,6 +412,19 @@ class _MusicHomePageState extends State<MusicHomePage> {
           ),
         ),
       );
+      if (_selectedTab == 3) {
+        return Column(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.arrow_back),
+              title: Text(_selectedPlaylist ?? 'Playlists'),
+              onTap: () => setState(() => _selectedPlaylist = null),
+            ),
+            Expanded(child: emptyState),
+          ],
+        );
+      }
+      return emptyState;
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
