@@ -24,7 +24,10 @@ mod tests {
 
     #[test]
     fn greets_user_without_extra_whitespace() {
-        assert_eq!(greet_user("  Revox  ".to_owned()), "Welcome to REVOX Music, Revox");
+        assert_eq!(
+            greet_user("  Revox  ".to_owned()),
+            "Welcome to REVOX Music, Revox"
+        );
     }
 
     #[test]
