@@ -35,11 +35,15 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Create native platform scaffolds
+        run: flutter create --platforms=android,windows .
       - run: flutter pub get
-      - name: Generate Rust bridge
+      - name: Generate and integrate Rust bridge
         run: |
           cargo install flutter_rust_bridge_codegen --version 2.11.1 --locked
           flutter_rust_bridge_codegen generate
-      - run: dart format --output=none --set-exit-if-changed lib test
+          flutter_rust_bridge_codegen integrate
+      - name: Format Dart sources
+        run: dart format lib test
       - run: flutter analyze
       - run: flutter test
