@@ -176,7 +176,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
         _currentIndex = index;
         _message = null;
       });
-      await _player.play();
+      unawaited(_player.play());
     } catch (error) {
       if (mounted) {
         setState(() => _message = 'Cannot play ${track.title}: $error');
