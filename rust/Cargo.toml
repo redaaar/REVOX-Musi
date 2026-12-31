@@ -1,0 +1,11 @@
+[package]
+name = "revox_music_core"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "revox_music_core"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+flutter_rust_bridge = "2.11.1"
