@@ -74,6 +74,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
   StreamSubscription<PlayerState>? _playerSubscription;
   int _selectedTab = 0;
   int _currentIndex = -1;
+  String? _selectedPlaylist;
   bool _loading = true;
   String? _message;
 
@@ -193,6 +194,27 @@ class _MusicHomePageState extends State<MusicHomePage> {
     await _saveLibrary();
   }
 
+  Future<void> _removeTrack(MusicTrack track) async {
+    setState(() {
+      _tracks.removeWhere((item) => item.path == track.path);
+      _favorites.remove(track.path);
+      for (final items in _playlists.values) {
+        items.remove(track.path);
+      }
+      if (_current?.path == track.path) {
+        _currentIndex = -1;
+        _player.stop();
+      } else if (_currentIndex >= _tracks.length) {
+        _currentIndex = _tracks.length - 1;
+      }
+    });
+    if (Platform.isAndroid) {
+      final file = File(track.path);
+      if (await file.exists()) await file.delete();
+    }
+    await _saveLibrary();
+  }
+
   Future<void> _createPlaylist() async {
     final controller = TextEditingController();
     final name = await showDialog<String>(
@@ -254,7 +276,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
     if (_selectedTab == 2) {
       result = result.where((track) => _favorites.contains(track.path));
     } else if (_selectedTab == 3) {
-      final paths = _playlists.values.expand((items) => items).toSet();
+      final paths = _playlists[_selectedPlaylist] ?? const <String>[];
       result = result.where((track) => paths.contains(track.path));
     }
     if (query.isNotEmpty) {
@@ -343,8 +365,22 @@ class _MusicHomePageState extends State<MusicHomePage> {
   }
 
   Widget _buildTrackList() {
-    if (_selectedTab == 3 && _playlists.isEmpty) {
-      return const Center(child: Text('Create a playlist to get started.'));
+    if (_selectedTab == 3 && _selectedPlaylist == null) {
+      if (_playlists.isEmpty) {
+        return const Center(child: Text('Create a playlist to get started.'));
+      }
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 100),
+        children: _playlists.entries.map((entry) {
+          return ListTile(
+            leading: const Icon(Icons.queue_music, color: Color(0xFFB8A2FF)),
+            title: Text(entry.key),
+            subtitle: Text('${entry.value.length} tracks'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => setState(() => _selectedPlaylist = entry.key),
+          );
+        }).toList(),
+      );
     }
     final tracks = _visibleTracks;
     if (tracks.isEmpty) {
@@ -377,9 +413,16 @@ class _MusicHomePageState extends State<MusicHomePage> {
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
-      itemCount: tracks.length,
+      itemCount: tracks.length + (_selectedTab == 3 ? 1 : 0),
       itemBuilder: (context, index) {
-        final track = tracks[index];
+        if (_selectedTab == 3 && index == 0) {
+          return ListTile(
+            leading: const Icon(Icons.arrow_back),
+            title: Text(_selectedPlaylist ?? 'Playlists'),
+            onTap: () => setState(() => _selectedPlaylist = null),
+          );
+        }
+        final track = tracks[index - (_selectedTab == 3 ? 1 : 0)];
         final active = _current?.path == track.path;
         return ListTile(
           onTap: () => _playAt(_tracks.indexOf(track)),
@@ -400,6 +443,7 @@ class _MusicHomePageState extends State<MusicHomePage> {
             onSelected: (value) {
               if (value == 'favorite') _toggleFavorite(track);
               if (value == 'playlist') _addToPlaylist(track);
+              if (value == 'remove') _removeTrack(track);
             },
             itemBuilder: (context) => [
               PopupMenuItem(
@@ -410,6 +454,8 @@ class _MusicHomePageState extends State<MusicHomePage> {
               ),
               const PopupMenuItem(
                   value: 'playlist', child: Text('Add to playlist')),
+              const PopupMenuItem(
+                  value: 'remove', child: Text('Remove from library')),
             ],
             icon: Icon(
               _favorites.contains(track.path)
